@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Guàrdies · Medicina Interna · Son Espases</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary:       #1a4f7a;
+      --primary-lt:    #2471a3;
+      --accent-green:  #1e8449;
+      --accent-red:    #c0392b;
+      --bg:            #edf2f7;
+      --card:          #ffffff;
+      --border:        #c8d8e8;
+      --text:          #1c2833;
+      --text-muted:    #7f8c8d;
+      --weekend-bg:    #fdf6ec;
+      --today-border:  #2471a3;
+      --toolbar-h:     60px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 14px 8px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 6px rgba(0,0,0,.25);
+    }
+    .hdr-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .hdr-subtitle { font-size: .68rem; opacity: .75; text-transform: uppercase; letter-spacing: .6px; }
+    .hdr-title    { font-size: .95rem; font-weight: 700; margin-top: 2px; }
+
+    .month-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 58px;
+      z-index: 99;
+    }
+    .month-label {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: capitalize;
+    }
+    .nav-btn {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1.3rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .nav-btn:disabled { background: #bdc3c7; cursor: default; }
+    .nav-btn:not(:disabled):active { background: var(--primary-lt); }
+
+    .calendar-wrap {
+      padding: 8px 8px calc(var(--toolbar-h) + 14px);
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .day-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 6px;
+      overflow: hidden;
+    }
+    .day-card.is-weekend { background: var(--weekend-bg); }
+    .day-card.is-today   { border: 2px solid var(--today-border); }
+
+    .day-hdr {
+      background: var(--primary);
+      color: #fff;
+      padding: 5px 11px;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .day-card.is-weekend .day-hdr { background: #6d7d8b; }
+    .day-card.is-today   .day-hdr { background: var(--primary-lt); }
+
+    .day-num  { font-size: 1.15rem; font-weight: 700; }
+    .day-name { font-size: .75rem; opacity: .85; }
+
+    .day-slots { padding: 7px 10px; display: flex; flex-direction: column; gap: 5px; }
+
+    .slot-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .slot-num {
+      font-size: .68rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-width: 13px;
+      text-align: center;
+    }
+    .slot-input {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 7px 9px;
+      font-size: .9rem;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+      min-height: 36px;
+    }
+    .slot-input:focus {
+      border-color: var(--primary-lt);
+      box-shadow: 0 0 0 2px rgba(36,113,163,.18);
+    }
+    .slot-input[readonly] {
+      background: transparent;
+      border-color: transparent;
+      cursor: default;
+      padding-left: 2px;
+    }
+    .slot-input[readonly]:focus { box-shadow: none; border-color: transparent; }
+    .slot-input::placeholder { color: #bbb; font-style: italic; }
+
+    .res-btn {
+      padding: 6px 10px;
+      min-width: 34px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: #f4f6f7;
+      color: var(--text-muted);
+      font-size: .72rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .15s;
+      -webkit-tap-highlight-color: transparent;
+      white-space: nowrap;
+    }
+    .res-btn.is-resident {
+      background: var(--accent-green);
+      border-color: var(--accent-green);
+      color: #fff;
+    }
+    .res-btn:disabled { opacity: .45; cursor: default; }
+
+    .toolbar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: var(--toolbar-h);
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      z-index: 100;
+      box-shadow: 0 -2px 8px rgba(0,0,0,.07);
+    }
+    .tool-btn {
+      flex: 1;
+      height: 40px;
+      border: none;
+      border-radius: 8px;
+      font-size: .88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tool-btn:active { opacity: .8; }
+    .btn-print  { background: var(--primary);    color: #fff; }
+    .btn-admin  { background: #ecf0f1;            color: var(--text); border: 1px solid var(--border); }
+    .btn-admin.is-admin { background: #f39c12; color: #fff; border-color: #e67e22; }
+
+    .admin-badge {
+      display: none;
+      position: fixed;
+      top: 62px;
+      right: 10px;
+      background: #f39c12;
+      color: #fff;
+      font-size: .68rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 10px;
+      z-index: 98;
+      letter-spacing: .5px;
+    }
+    .admin-badge.visible { display: block; }
+
+    .save-flash {
+      position: fixed;
+      bottom: calc(var(--toolbar-h) + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent-green);
+      color: #fff;
+      font-size: .8rem;
+      font-weight: 600;
+      padding: 5px 14px;
+      border-radius: 20px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .3s;
+      z-index: 200;
+    }
+    .save-flash.show { opacity: 1; }
+
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.5);
+      z-index: 300;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .overlay.hidden { display: none; }
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      padding: 22px 20px;
+      width: 100%;
+      max-width: 340px;
+      box-shadow: 0 10px 40px rgba(0,0,0,.3);
+    }
+    .modal h2 { font-size: 1rem; color: var(--primary); margin-bottom: 14px; }
+    .modal input[type="password"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+      margin-bottom: 8px;
+    }
+    .modal input[type="password"]:focus { border-color: var(--primary-lt); }
+    .modal-err { color: var(--accent-red); font-size: .82rem; min-height: 18px; margin-bottom: 10px; }
+    .modal-actions { display: flex; gap: 10px; }
+    .btn-ok  { flex: 1; padding: 10px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-size: .92rem; font-weight: 600; cursor: pointer; }
+    .btn-ok:active { opacity: .85; }
+    .btn-cancel { padding: 10px 14px; background: #ecf0f1; color: var(--text); border: none; border-radius: 8px; font-size: .92rem; cursor: pointer; }
+
+    @media print {
+      body { background: #fff; }
+      header, .month-nav, .toolbar, .admin-badge, .save-flash, .overlay { display: none !important; }
+      .calendar-wrap { padding: 0; max-width: 100%; }
+      .day-cards-list { display: none; }
+      .print-grid { display: block !important; }
+      .print-hdr { text-align: center; margin-bottom: 12px; }
+      .print-hdr h1 { font-size: 1rem; color: var(--primary); }
+      .print-hdr p  { font-size: .85rem; margin-top: 3px; font-weight: 700; text-transform: capitalize; }
+      .grid-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+      .grid-table thead th {
+        background: var(--primary); color: #fff;
+        padding: 5px 3px; font-size: .7rem; text-align: center; border: 1px solid #aaa;
+      }
+      .grid-table tbody td {
+        border: 1px solid #ccc; vertical-align: top;
+        padding: 4px; height: 72px; font-size: .68rem;
+      }
+      .gc-num  { font-weight: 700; font-size: .8rem; color: var(--primary); margin-bottom: 3px; }
+      .gc-slot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.45; }
+      .gc-res  { color: var(--accent-green); font-weight: 700; font-size: .6rem; }
+      .gc-empty { background: #f8f9fa; }
+    }
+    .print-grid { display: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-top">
+    <div>
+      <div class="hdr-subtitle">Hospital Universitari Son Espases</div>
+      <div class="hdr-title">Guàrdies &middot; Medicina Interna</div>
+    </div>
+  </div>
+</header>
+
+<div class="month-nav">
+  <button class="nav-btn" id="prevBtn" onclick="changeMonth(-1)">&#8249;</button>
+  <span class="month-label" id="monthLabel"></span>
+  <button class="nav-btn" id="nextBtn" onclick="changeMonth(1)">&#8250;</button>
+</div>
+
+<div class="calendar-wrap">
+  <div class="day-cards-list" id="dayCardsList"></div>
+  <div class="print-grid"    id="printGrid"></div>
+</div>
+
+<div class="toolbar">
+  <button class="tool-btn btn-print"  onclick="printMonth()">&#128438;&nbsp; Imprimir mes</button>
+  <button class="tool-btn btn-admin"  id="adminToolBtn" onclick="handleAdminBtn()">&#128274;&nbsp; Admin</button>
+</div>
+
+<div class="admin-badge" id="adminBadge">MODE ADMIN</div>
+<div class="save-flash"  id="saveFlash">Desat</div>
+
+<div class="overlay hidden" id="loginOverlay">
+  <div class="modal">
+    <h2>&#128274;&nbsp; Accés administrador</h2>
+    <input type="password" id="passInput" placeholder="Contrasenya"
+           onkeydown="if(event.key==='Enter') submitPass()">
+    <div class="modal-err" id="passError"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel·lar</button>
+      <button class="btn-ok"     onclick="submitPass()">Entrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA_KEY = 'guardiesMIR_v1';
+const PASS_KEY = 'guardiesMIR_pass';
+const DEFAULT_PASS = 'guardia';
+
+const MONTHS = [
+  'Gener','Febrer','Mar\u00e7','Abril','Maig','Juny',
+  'Juliol','Agost','Setembre','Octubre','Novembre','Desembre'
+];
+const WDAYS = ['Diumenge','Dilluns','Dimarts','Dimecres','Dijous','Divendres','Dissabte'];
+
+let now       = new Date();
+let viewYear  = now.getFullYear();
+let viewMonth = now.getMonth();
+let isAdmin   = false;
+let data      = {};
+let flashTimer;
+
+function init() { loadData(); render(); updateNav(); }
+
+function loadData() {
+  try { data = JSON.parse(localStorage.getItem(DATA_KEY) || '{}'); }
+  catch { data = {}; }
+}
+
+function saveData() {
+  localStorage.setItem(DATA_KEY, JSON.stringify(data));
+  flashSave();
+}
+
+function mkey(y, m) { return `${y}-${String(m+1).padStart(2,'0')}`; }
+
+function dayData(y, m, d) {
+  const k = mkey(y, m);
+  if (!data[k])    data[k]    = {};
+  if (!data[k][d]) data[k][d] = { s1:'', s2:'', s3:'', r3:false };
+  return data[k][d];
+}
+
+function setField(y, m, d, field, val) {
+  dayData(y, m, d)[field] = val;
+  saveData();
+}
+
+function changeMonth(delta) {
+  viewMonth += delta;
+  if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  if (viewMonth <  0) { viewMonth = 11; viewYear--; }
+  render();
+  updateNav();
+}
+
+function updateNav() {
+  const cur  = new Date(now.getFullYear(), now.getMonth(), 1);
+  const max  = new Date(now.getFullYear(), now.getMonth() + 6, 1);
+  const view = new Date(viewYear, viewMonth, 1);
+  document.getElementById('prevBtn').disabled = view <= cur;
+  document.getElementById('nextBtn').disabled = view >= max;
+}
+
+function render() {
+  document.getElementById('monthLabel').textContent =
+    `${MONTHS[viewMonth]} ${viewYear}`;
+  renderCards();
+  renderPrintGrid();
+}
+
+function renderCards() {
+  const list  = document.getElementById('dayCardsList');
+  list.innerHTML = '';
+  const days  = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const today = new Date();
+
+  for (let d = 1; d <= days; d++) {
+    const date    = new Date(viewYear, viewMonth, d);
+    const dow     = date.getDay();
+    const weekend = dow === 0 || dow === 6;
+    const isToday = today.getFullYear() === viewYear &&
+                    today.getMonth()    === viewMonth &&
+                    today.getDate()     === d;
+    const dd = dayData(viewYear, viewMonth, d);
+
+    const card = document.createElement('div');
+    card.className = 'day-card' +
+      (weekend ? ' is-weekend' : '') +
+      (isToday ? ' is-today'   : '');
+
+    const ro   = isAdmin ? '' : 'readonly';
+    const rdis = isAdmin ? '' : 'disabled';
+    const ph   = isAdmin ? 'Facultatiu' : '';
+
+    card.innerHTML = `
+      <div class="day-hdr">
+        <span class="day-num">${d}</span>
+        <span class="day-name">${WDAYS[dow]}</span>
+      </div>
+      <div class="day-slots">
+        <div class="slot-row">
+          <span class="slot-num">1</span>
+          <input class="slot-input" type="text" ${ro}
+            value="${esc(dd.s1)}" placeholder="${ph}"
+            autocomplete="off" autocorrect="off" spellcheck="false"
+            autocapitalize="words"
+            oninput="setField(${viewYear},${viewMonth},${d},'s1',this.value)">
+        </div>
+        <div class="slot-row">
+          <span class="slot-num">2</span>
+          <input class="slot-input" type="text" ${ro}
+            value="${esc(dd.s2)}" placeholder="${ph}"
+            autocomplete="off" autocorrect="off" spellcheck="false"
+            autocapitalize="words"
+            oninput="setField(${viewYear},${viewMonth},${d},'s2',this.value)">
+        </div>
+        <div class="slot-row">
+          <span class="slot-num">3</span>
+          <input class="slot-input" type="text" ${ro}
+            value="${esc(dd.s3)}" placeholder="${ph}"
+            autocomplete="off" autocorrect="off" spellcheck="false"
+            autocapitalize="words"
+            oninput="setField(${viewYear},${viewMonth},${d},'s3',this.value)">
+          <button class="res-btn ${dd.r3 ? 'is-resident' : ''}"
+            id="rb-${d}" ${rdis}
+            onclick="toggleResident(${d})"
+            title="${dd.r3 ? 'Resident' : 'No resident'}">
+            ${dd.r3 ? 'Res.' : 'R?'}
+          </button>
+        </div>
+      </div>`;
+
+    list.appendChild(card);
+  }
+}
+
+function renderPrintGrid() {
+  const container = document.getElementById('printGrid');
+  container.innerHTML = '';
+  const days     = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const firstDow = new Date(viewYear, viewMonth, 1).getDay();
+  const offset   = firstDow === 0 ? 6 : firstDow - 1;
+
+  container.innerHTML = `
+    <div class="print-hdr">
+      <h1>Hospital Universitari Son Espases &middot; Medicina Interna</h1>
+      <p>Gu\u00e0rdies &mdash; ${MONTHS[viewMonth]} ${viewYear}</p>
+    </div>`;
+
+  const table = document.createElement('table');
+  table.className = 'grid-table';
+  const hrow = document.createElement('tr');
+  ['Dilluns','Dimarts','Dimecres','Dijous','Divendres','Dissabte','Diumenge']
+    .forEach(n => { const th = document.createElement('th'); th.textContent = n; hrow.appendChild(th); });
+  const thead = document.createElement('thead');
+  thead.appendChild(hrow);
+  table.appendChild(thead);
+
+  const cells = [];
+  for (let i = 0; i < offset; i++) cells.push(null);
+  for (let d = 1; d <= days; d++) cells.push(d);
+  while (cells.length % 7) cells.push(null);
+
+  const tbody = document.createElement('tbody');
+  for (let r = 0; r < cells.length / 7; r++) {
+    const tr = document.createElement('tr');
+    for (let c = 0; c < 7; c++) {
+      const d  = cells[r * 7 + c];
+      const td = document.createElement('td');
+      if (!d) {
+        td.className = 'gc-empty';
+      } else {
+        const dd = dayData(viewYear, viewMonth, d);
+        td.innerHTML = `
+          <div class="gc-num">${d}</div>
+          <div class="gc-slot">${esc(dd.s1) || '&nbsp;'}</div>
+          <div class="gc-slot">${esc(dd.s2) || '&nbsp;'}</div>
+          <div class="gc-slot">${esc(dd.s3) || '&nbsp;'}${dd.r3 && dd.s3 ? ' <span class="gc-res">R</span>' : ''}</div>`;
+      }
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  container.appendChild(table);
+}
+
+function toggleResident(d) {
+  if (!isAdmin) return;
+  const dd = dayData(viewYear, viewMonth, d);
+  dd.r3 = !dd.r3;
+  saveData();
+  const btn = document.getElementById(`rb-${d}`);
+  if (btn) {
+    btn.classList.toggle('is-resident', dd.r3);
+    btn.title = dd.r3 ? 'Resident' : 'No resident';
+    btn.textContent = dd.r3 ? 'Res.' : 'R?';
+  }
+  renderPrintGrid();
+}
+
+function printMonth() { renderPrintGrid(); window.print(); }
+
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256',
+    new TextEncoder().encode(str + ':sonespases'));
+  return Array.from(new Uint8Array(buf))
+    .map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+async function getPassHash() {
+  let h = localStorage.getItem(PASS_KEY);
+  if (!h) { h = await sha256(DEFAULT_PASS); localStorage.setItem(PASS_KEY, h); }
+  return h;
+}
+
+function handleAdminBtn() {
+  if (isAdmin) { logout(); return; }
+  document.getElementById('loginOverlay').classList.remove('hidden');
+  document.getElementById('passInput').value = '';
+  document.getElementById('passError').textContent = '';
+  setTimeout(() => document.getElementById('passInput').focus(), 80);
+}
+
+async function submitPass() {
+  const input = document.getElementById('passInput').value;
+  if (!input) return;
+  const h1 = await sha256(input);
+  const h2 = await getPassHash();
+  if (h1 === h2) {
+    isAdmin = true;
+    document.getElementById('adminToolBtn').classList.add('is-admin');
+    document.getElementById('adminToolBtn').innerHTML = '&#128275;&nbsp; Sortir';
+    document.getElementById('adminBadge').classList.add('visible');
+    closeModal();
+    renderCards();
+  } else {
+    document.getElementById('passError').textContent = 'Contrasenya incorrecta';
+    document.getElementById('passInput').select();
+  }
+}
+
+function logout() {
+  isAdmin = false;
+  document.getElementById('adminToolBtn').classList.remove('is-admin');
+  document.getElementById('adminToolBtn').innerHTML = '&#128274;&nbsp; Admin';
+  document.getElementById('adminBadge').classList.remove('visible');
+  renderCards();
+}
+
+function closeModal() {
+  document.getElementById('loginOverlay').classList.add('hidden');
+}
+
+function esc(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')
+          .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function flashSave() {
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => el.classList.remove('show'), 1200);
+}
+
+document.getElementById('loginOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+init();
+<\/script>
+</body>
+</html>
